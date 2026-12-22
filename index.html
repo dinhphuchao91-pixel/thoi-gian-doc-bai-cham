@@ -56,12 +56,29 @@ h3.n{font-size:17px;font-weight:800;margin:0 0 8px}
 .gy li{border-top:1px solid var(--line);padding:12px 0;max-width:62em}
 .gy small{color:var(--mute);font-size:14px}.gy q{display:block;color:var(--mute);font-size:15px;quotes:none}.gy p{margin:4px 0 0;font-weight:600}
 .loi{padding-block:60px;font-size:18px}
+#vao{max-width:380px;padding-block:18vh 60px}
+#vao h1{font-size:28px;margin:0 0 18px}
+#vao label{display:block;font-weight:800;margin-bottom:6px}
+#vao input[type=password]{width:100%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--mute);border-radius:10px;padding:11px 14px}
+#vao button{width:100%;margin-top:14px;font:inherit;font-weight:800;color:var(--bink);background:var(--band);border:0;border-radius:10px;padding:12px;cursor:pointer}
+#vao button:disabled{opacity:.6;cursor:default}
+#vao p{color:var(--xau);font-weight:600;margin:10px 0 0;min-height:1.5em}
+:is(#vao input,#vao button,#ra):focus-visible{outline:3px solid var(--cam);outline-offset:2px}
+#ra{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:0;text-decoration:underline;cursor:pointer}
 </style></head>
 <body>
 <div id="loi" class="w loi" hidden></div>
+<form id="vao" class="w" hidden>
+ <h1>Hiệu quả tính năng Lỗi trọng tâm</h1>
+ <input type="text" name="username" value="hieu-qua-loi-trong-tam" autocomplete="username" hidden>
+ <label for="mk">Mật khẩu</label>
+ <input id="mk" type="password" autocomplete="current-password" required autocapitalize="off" spellcheck="false" aria-describedby="sai">
+ <p id="sai" role="alert"></p>
+ <button id="nut">Xem số liệu</button>
+</form>
 <div id="trang" hidden>
 <header><div class="w">
- <div class="top"><span>Hiệu quả tính năng Lỗi trọng tâm · Writing AI PRO</span><span id="luc"></span></div>
+ <div class="top"><span>Hiệu quả tính năng Lỗi trọng tâm · Writing AI PRO</span><span><span id="luc"></span> · <button id="ra" type="button">Thoát</button></span></div>
  <h1 id="chot"></h1>
  <p id="phu"></p>
 </div></header>
@@ -118,7 +135,7 @@ h3.n{font-size:17px;font-weight:800;margin:0 0 8px}
    </ul>
   </details>
  </section>
- <footer>Số được khoá trước khi đưa lên; cần link đầy đủ để xem.</footer>
+ <footer>Số được khoá trước khi đưa lên; cần mật khẩu để xem.</footer>
 </main>
 </div>
 <div id="tip" role="tooltip"></div>
@@ -243,15 +260,25 @@ function cot(D){
  box.innerHTML=s;
  box.querySelectorAll('rect[data-i]').forEach(e=>{const r=T[+e.dataset.i];meo(e,()=>`Tuần ${khoang(r.tuan)}${du(r)?'':' · chưa đủ 7 ngày'}\n${so(r.co_mo)} bài có mở\n`+NHOM.map(([k,ten])=>`${ten}: ${pc(r['pct_'+k])} · ${so(r['n_'+k])} bài`).join('\n'))});
 }
+const NHO='khoa-hieu-qua';                                          // chỉ nhớ chìa khoá trên máy này, không nhớ mật khẩu
+const nho=v=>{try{if(v===undefined)return localStorage.getItem(NHO);v?localStorage.setItem(NHO,v):localStorage.removeItem(NHO)}catch{return null}};
+const giai=async(raw,o)=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(o.iv)},await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']),b64(o.ct)));
+async function tuMatKhau(mk,o){
+ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(mk),'PBKDF2',false,['deriveBits']);
+ return giai(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:b64(o.muoi),iterations:o.vong},k,256)),o)}
+const hien=async(raw,e)=>{const D=JSON.parse(new TextDecoder().decode(await giai(raw,e)));$('vao').hidden=true;$('loi').hidden=true;$('trang').hidden=false;ve(D)};
 async function mo(){
- const k=location.hash.slice(1);
- if(!k)return bao('Link này thiếu phần mã ở cuối. Bạn xin lại link đầy đủ từ người gửi nhé.');
  let e;
  try{const r=await fetch('data.json?t='+Date.now());if(!r.ok)throw 0;e=await r.json()}catch{return bao('Chưa tải được số liệu. Bạn tải lại trang nhé.')}
- let D;
- try{const key=await crypto.subtle.importKey('raw',b64(k),'AES-GCM',false,['decrypt']);D=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},key,b64(e.ct))))}catch{return bao('Mã ở cuối link không đúng. Bạn xin lại link đầy đủ từ người gửi nhé.')}
- $('loi').hidden=true;$('trang').hidden=false;ve(D);
+ for(const k of [location.hash.slice(1),nho()])if(k){try{await hien(b64(k),e);nho(k);if(location.hash)history.replaceState(null,'',location.pathname);return}catch{}}
+ nho('');$('vao').hidden=false;$('mk').focus();
+ $('vao').onsubmit=async v=>{
+  v.preventDefault();const n=$('nut');n.disabled=true;n.textContent='Đang mở…';$('sai').textContent='';
+  let raw;
+  try{raw=await tuMatKhau($('mk').value.trim(),e.mk)}catch{$('sai').textContent='Mật khẩu chưa đúng, bạn thử lại nhé.';n.disabled=false;n.textContent='Xem số liệu';$('mk').select();return}
+  nho(btoa(String.fromCharCode(...raw)));await hien(raw,e)};
 }
+$('ra').onclick=()=>{nho('');location.replace(location.pathname)};
 addEventListener('hashchange',()=>location.reload());mo();
 }
 </script></body></html>
