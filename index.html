@@ -40,6 +40,9 @@ th,td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px sol
 th:first-child,td:first-child{text-align:left}
 th{color:var(--mute);font-weight:600;font-size:14px}
 td.m{font-weight:800}
+:is(th,td).tr{text-align:left;white-space:normal}
+td code{font:600 14px ui-monospace,Menlo,monospace}
+td small{color:var(--mute);font-size:13px;margin-left:6px}
 tr.chua td{color:var(--mute)}
 details{border-top:1px solid var(--line);padding-top:14px}
 summary{cursor:pointer;font-weight:800}
@@ -95,6 +98,16 @@ h3.n{font-size:17px;font-weight:800;margin:0 0 8px}
   <div id="dg"></div>
  </section>
  <section>
+  <h2>Từng bước anh Đậu dẫn</h2>
+  <p class="s">Số bài đã xem mỗi bước. Mỗi bài dạy các tiêu chí theo thứ tự khác nhau, nên cột ghi tiêu chí thứ mấy của bài đó; bài ít tiêu chí có lỗi thì không có cột sau.</p>
+  <div class="bb"><table><thead><tr><th>Bước</th><th>Tiêu chí 1</th><th>Tiêu chí 2</th><th>Tiêu chí 3</th><th>Tiêu chí 4</th><th>Thời gian xem</th></tr></thead><tbody id="tb"></tbody></table></div>
+ </section>
+ <section>
+  <h2>Từng event</h2>
+  <p class="s">Các event này cũng được gửi về GA4 với cùng tên.</p>
+  <div class="bb"><table><thead><tr><th>Event</th><th class="tr">Khi nào</th><th>Số lần</th><th>Số bài</th></tr></thead><tbody id="ev"></tbody></table></div>
+ </section>
+ <section>
   <h2>Góp ý của học viên</h2>
   <div id="gy"></div>
  </section>
@@ -127,6 +140,7 @@ h3.n{font-size:17px;font-weight:800;margin:0 0 8px}
     <li>Trước và sau: gộp mọi tuần đủ 7 ngày nằm trọn trước ngày ra, so với các tuần bắt đầu sau ngày ra. Tuần có ngày ra thì bỏ, vì nửa có nửa không.</li>
     <li>Viết tiếp trong 7 ngày: trong số học viên có bài chấm trong tuần, bao nhiêu người nộp thêm bài Writing AI PRO trong 7 ngày sau bài chấm cuối cùng của tuần đó.</li>
     <li>Số dùng trang và góp ý: máy chủ của trang Lỗi trọng tâm tự ghi, cùng các event gửi về GA4 (tên bắt đầu bằng focus_).</li>
+    <li>Từng bước: phần trăm tính trên số bài đã mở trang. Thời gian xem là mức giữa, từ lúc bước hiện ra tới bước kế, màn chờ hoặc lúc rời trang.</li>
     <li>Thời gian ở lại trang: từ lúc mở tới lần bấm hoặc rời trang cuối cùng, cộng các lần mở của một bài, mỗi lần tính tối đa 1 giờ.</li>
     <li>Có xem chi tiết: bấm, hoặc rê chuột từ 1 giây vào lỗi hay nhận xét. Rê chuột chỉ đo trên máy tính, từ 26/11/2026.</li>
     <li>Các thẻ số lấy tuần gần nhất đã đủ 7 ngày; mức thay đổi tính bằng điểm phần trăm so với tuần ngay trước.</li>
@@ -160,7 +174,7 @@ function ve(D){
  const G=truocSau(D);
  $('chot').textContent=!G.t.length?'Chưa có tuần nào đủ số':D.ngay_ra&&G.s.length?`Sau khi ra: ${pc(G.ty(G.s,'n_quay_lai','n_nguoi'))} học viên viết tiếp trong 7 ngày, trước đó là ${pc(G.ty(G.t,'n_quay_lai','n_nguoi'))}`:`Mốc trước khi ra: ${pc(G.ty(G.t,'n_quay_lai','n_nguoi'))} học viên viết tiếp trong 7 ngày, ${pc(G.ty(G.t,'n_6p','co_mo'))} bài được đọc từ 6 phút`;
  $('phu').textContent='Ngày ra tính năng: '+(D.ngay_ra?ng(D.ngay_ra,1)+'.':'chưa đặt.')+(D.ngay_ra&&!G.s.length?' Tuần đầu tiên so được có số vào '+ng(G.co,1)+'.':'');
- veTS(D,G);veDung(D);veGop(D);
+ veTS(D,G);veDung(D);veBuoc(D);veGop(D);
  const the=$('the');the.replaceChildren();
  const chenh=(v,tang,chua)=>{const s=el('small');if(v==null){s.textContent=chua;return s}const b=el('span',v===0?'':((tang?v>0:v<0)?'tot':'xau'),d1.format(v)+' điểm %');s.append(b,' so với tuần trước');return s};
  const them=(ten,gt,dong2,dong3)=>{const d=el('div');d.append(el('h3','',ten),el('b','',gt),dong2,el('small','',dong3));the.append(d)};
@@ -214,6 +228,17 @@ function veDung(D){
  ['Tuần','Học viên','Trên học viên có bài chấm','Bài','Đọc hết'].forEach(t=>hr.append(el('th','',t)));h.append(hr);
  d.tuan.slice().reverse().forEach(r=>{const x=el('tr');x.append(el('td','',khoang(r.tuan)),el('td','',so(r.nguoi)),el('td','m',(k=>k?pc(100*r.nguoi/k.n_nguoi):'—')(D.tuan.find(k=>k.tuan===r.tuan))),el('td','',so(r.bai)),el('td','',pc(100*r.het/r.bai)));bd.append(x)});
  tb.append(h,bd);bb.append(tb);$('dg').replaceChildren(the,hai,bb);
+}
+const DAY=['Vào tiêu chí','Sai ở đâu','Vì sao sai','Sửa thế nào','Các chỗ giống vậy','Bài sau em nhớ'],BUOC=['Lời chào','Xem nhanh 4 tiêu chí',...DAY,'Bảng gom (đọc hết)','Bài đã sửa'];
+const EV=[['focus_page_viewed','Mở trang'],['focus_step_viewed','Một bước hiện ra'],['focus_completed','Tới bảng gom, tức đọc hết'],['focus_exit','Rời trang hoặc ẩn tab'],['focus_data_requested','Bắt đầu gọi AI'],['focus_data_ready','AI viết xong, hoặc đã có sẵn'],['focus_data_failed','AI lỗi'],['focus_wait_shown','Màn chờ hiện ra'],['focus_wait_ended','Hết màn chờ'],['focus_retry_clicked','Bấm “Thử lại”'],['focus_skip_clicked','Bấm “Xem nhanh”'],['focus_back_clicked','Bấm “Quay lại”'],['focus_fix_hovered','Rê vào chỗ đã sửa ở màn cuối'],['focus_feedback','Bấm thích, không thích hoặc góp ý'],['focus_back_to_result','Quay về bài chấm'],['focus_load_failed','Không mở được bài']];
+function veBuoc(D){
+ const d=D.dung&&D.dung.bai?D.dung:null,B=new Map((d&&d.tung_buoc||[]).map(b=>[b.buoc,b])),E=new Map((d&&d.event||[]).map(e=>[e[0],e]));
+ const o=(n)=>{const t=el('td');if(n==null){t.textContent='—';return t}t.append(so(n),el('small','',vn.format(Math.round(100*n/d.bai))+'%'));return t};
+ $('tb').replaceChildren(...BUOC.map(t=>{const b=B.get(t),r=el('tr');r.append(el('td','',t));
+  if(DAY.includes(t))for(let i=0;i<4;i++)r.append(o(b?b.bai[i]:null));
+  else{const c=o(b?b.bai[0]:null);c.colSpan=4;c.style.textAlign='center';r.append(c)}
+  r.append(el('td','',b&&b.giay!=null?giayChu(Math.round(b.giay)):'—'));return r}));
+ $('ev').replaceChildren(...EV.map(([t,n])=>{const e=E.get(t),r=el('tr'),a=el('td');a.append(el('code','',t));r.append(a,el('td','tr',n),el('td','',d&&d.event?so(e?e[1]:0):'—'),el('td','',d&&d.event?so(e?e[2]:0):'—'));return r}));
 }
 const LY={khong_hieu:'Khó hiểu',sai:'Anh nói sai',sai_y:'Sửa sai ý em',dai:'Dài quá'},TC={TR:'Task Response / Achievement',CC:'Coherence & Cohesion',LR:'Lexical Resource',GR:'Grammatical Range'};
 function veGop(D){
